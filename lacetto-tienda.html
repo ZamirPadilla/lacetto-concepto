@@ -385,6 +385,11 @@
 .qz-bt img.on{opacity:1}
 .qz-bt::after{content:"";position:absolute;left:50%;bottom:-10px;width:min(30%,150px);height:22px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(8,5,2,.6),rgba(8,5,2,0))}
 .qz-ph .cap{z-index:3}
+/* mockup: la foto va nítida y completa, sin botella superpuesta; solo una sombra abajo para leer el pie */
+.qz-bg i.mk{filter:none;transform:none;inset:0}
+.qz-bt{transition:opacity .45s var(--ease)}
+.qz-ph.mk-on .qz-bt{opacity:0}
+.qz-ph.mk-on::before{background:linear-gradient(0deg,rgba(14,10,6,.5) 0%,rgba(14,10,6,0) 22%)}
 @media (max-width:900px){.qz-bt{bottom:22px;height:calc(100% - 44px)}.qz-bt::after{bottom:-8px;height:14px}}
 /* ===== Vinos v3 ===== */
 .fg{border-top-color:rgba(43,44,45,.08)}
@@ -889,25 +894,49 @@ const QAI=false;
 const QAIN={mom:{cena:'cena',diario:'diario',tarde:'amigos',asada:'asada',pareja:'pareja',brindis:'celebrar',regalo:'regalo'},mar:{carne:'carne',aves:'aves',mar:'mar',pasta:'pasta',queso:'queso',mex:'mex',postre:'postre',nada:'nada'},est:{'1':'1','2':'2','3':'3','4':'4'}};
 if(QAI)Object.keys(QSC).forEach(g=>Object.keys(QSC[g]).forEach(k=>{QSC[g][k][0]='media/q/bg-'+g+'-'+QAIN[g][k]+'.jpg';QSC[g][k][1]='50% 50%'}));
 if(QAI)document.addEventListener('DOMContentLoaded',()=>{const ph=document.getElementById('qzPh');if(ph)ph.classList.add('ai')});
+/* Mockups del recorrido principal (la botella real ya dentro de la escena, siempre del mismo tamaño y en el mismo lugar).
+   Momento → platillos de "Una cena especial" → estilos con "Pastas y pizza". Se guardan en media/q/mk-<nombre>.jpg (ver
+   entregables/mockups-buscador/): si el archivo existe, en escritorio se muestra tal cual y se oculta la botella superpuesta;
+   si todavía no existe, queda la escena de siempre (fondo + botella real encima) */
+const QMK={mom:{cena:'momento-cena',diario:'momento-diario',tarde:'momento-amigos',asada:'momento-asada',pareja:'momento-pareja',brindis:'momento-celebrar',regalo:'momento-regalo'},
+  cena:{carne:'cena-carne',aves:'cena-aves',mar:'cena-mar',pasta:'cena-pasta',queso:'cena-queso',mex:'cena-mex',postre:'cena-postre',nada:'cena-nada'},
+  pasta:{'1':'pasta-1','2':'cena-pasta','3':'pasta-3','4':'pasta-4'}};
+const qMk=(g,k)=>QMK[g]&&QMK[g][k]?'media/q/mk-'+QMK[g][k]+'.jpg':null;
+/* botella que trae cada mockup: si la recomendación cambia y ya no coincide, se usa la escena compuesta para que la foto
+   nunca contradiga al vino que se nombra */
+const QMKB={'momento-cena':'nebrp','momento-diario':'pslac','momento-amigos':'oto','momento-asada':'cabrp','momento-pareja':'dlmer','momento-celebrar':'champ','momento-regalo':'terra',
+  'cena-carne':'terra','cena-aves':'charp','cena-mar':'bbla','cena-pasta':'dlmer','cena-queso':'sang','cena-mex':'cabrp','cena-postre':'conc','cena-nada':'nebrp','pasta-1':'oto','pasta-3':'charp','pasta-4':'sang'};
+const qMkFits=(mk,bot)=>{const n=mk&&mk.replace(/^media\/q\/mk-|\.jpg$/g,'');return !!n&&QMKB[n]===bot};
+const qMkMom=v=>qMk('mom',v),qMkMar=v=>QA.mom==='cena'?qMk('cena',v):null,qMkEst=v=>QA.mom==='cena'&&QA.mar==='pasta'?qMk('pasta',v):null;
+const qMkOk={},qWide=matchMedia('(min-width:901px)');
 let qBgOn=0,qBtOn=0,qBg='',qBt='',qTk=0;
-function qzScene(bg,pos,bot,cap){
+function qzScene(bg,pos,bot,cap,mk){
   const tk=++qTk,ph=$('qzPh'),L=ph.querySelectorAll('.qz-bg i'),B=ph.querySelectorAll('.qz-bt img');
   if(cap!=null)$('qzCap').textContent=cap;
-  if(bg&&bg!==qBg){qBg=bg;const pre=new Image();pre.onload=pre.onerror=()=>{if(tk!==qTk&&qBg!==bg)return;const nx=L[1-qBgOn];nx.style.backgroundImage='url("'+bg+'")';nx.style.backgroundPosition=pos||'50% 50%';
+  /* con mockup: se prueba una sola vez si existe; si no, sigue la escena compuesta */
+  if(mk&&!qMkFits(mk,bot))mk=null;
+  if(mk&&qWide.matches&&qMkOk[mk]!==false){
+    if(qMkOk[mk]===undefined){const t=new Image();t.onload=()=>{qMkOk[mk]=true;if(tk===qTk)qzScene(bg,pos,bot,cap,mk)};t.onerror=()=>{qMkOk[mk]=false;if(tk===qTk)qzScene(bg,pos,bot,cap,mk)};t.src=mk;return}
+    if(mk!==qBg){qBg=mk;const nx=L[1-qBgOn];nx.style.backgroundImage='url("'+mk+'")';nx.style.backgroundPosition='50% 50%';nx.classList.add('mk');
+      requestAnimationFrame(()=>{nx.classList.add('on');L[qBgOn].classList.remove('on');qBgOn=1-qBgOn})}
+    ph.classList.add('mk-on');qBt='';return}
+  ph.classList.remove('mk-on');
+  if(bg&&bg!==qBg){qBg=bg;const pre=new Image();pre.onload=pre.onerror=()=>{if(tk!==qTk&&qBg!==bg)return;const nx=L[1-qBgOn];nx.style.backgroundImage='url("'+bg+'")';nx.style.backgroundPosition=pos||'50% 50%';nx.classList.remove('mk');
     requestAnimationFrame(()=>{nx.classList.add('on');L[qBgOn].classList.remove('on');qBgOn=1-qBgOn})};pre.src=bg}
   if(bot&&bot!==qBt){qBt=bot;const src='media/bot/'+bot+'.png',pre=new Image();pre.onload=pre.onerror=()=>{if(qBt!==bot)return;const nx=B[1-qBtOn];nx.src=src;nx.alt=P[bot].line+' '+P[bot].name;
     requestAnimationFrame(()=>{nx.classList.add('on');B[qBtOn].classList.remove('on');qBtOn=1-qBtOn})};pre.src=src}}
 const qName=id=>P[id].name+' · '+P[id].line;
 const qMarLab=v=>v==='nada'?'Solo la copa':'Con '+qMarOpts[v].charAt(0).toLowerCase()+qMarOpts[v].slice(1);
 const qDefault=()=>{
-  if(qStep===0){const c=QSC.mom.cena;qzScene(c[0],c[1],c[2],'Elige un momento')}
-  else if(qStep===1){const c=QSC.mom[QA.mom];qzScene(c[0],c[1],c[2],MOM[QA.mom]+' · '+qName(c[2]))}
-  else if(qStep===2){const c=QA.mar&&QSC.mar[QA.mar]?QSC.mar[QA.mar]:QSC.mom[QA.mom],b=QA.mar?qMarBot(QA.mar):c[2];qzScene(c[0],c[1],b,(QA.mar?qMarLab(QA.mar):MOM[QA.mom])+' · '+qName(b))}};
+  if(qStep===0){const c=QSC.mom.cena;qzScene(c[0],c[1],c[2],'Elige un momento',qMkMom('cena'))}
+  else if(qStep===1){const c=QSC.mom[QA.mom];qzScene(c[0],c[1],c[2],MOM[QA.mom]+' · '+qName(c[2]),qMkMom(QA.mom))}
+  else if(qStep===2){const c=QA.mar&&QSC.mar[QA.mar]?QSC.mar[QA.mar]:QSC.mom[QA.mom],b=QA.mar?qMarBot(QA.mar):c[2];qzScene(c[0],c[1],b,(QA.mar?qMarLab(QA.mar):MOM[QA.mom])+' · '+qName(b),QA.mar?qMkMar(QA.mar):qMkMom(QA.mom))}};
 let qHov=0;
 function qHover(b){clearTimeout(qHov);qHov=setTimeout(()=>{const k=b.dataset.qa,v=b.dataset.v;
-  if(k==='mom'){const c=QSC.mom[v];qzScene(c[0],c[1],c[2],MOM[v]+' · '+qName(c[2]))}
-  else if(k==='mar'){const c=QSC.mar[v],id=qMarBot(v);qzScene(c[0],c[1],id,qMarLab(v)+' · '+qName(id))}
-  else if(k==='est'&&v!=='0'){const c=QSC.est[v],id=qEstBot(v);qzScene(c[0],c[1],id,EST[v]+' · '+qName(id))}},70)}
+  if(k==='mom'){const c=QSC.mom[v];qzScene(c[0],c[1],c[2],MOM[v]+' · '+qName(c[2]),qMkMom(v))}
+  else if(k==='mar'){const c=QSC.mar[v],id=qMarBot(v);qzScene(c[0],c[1],id,qMarLab(v)+' · '+qName(id),qMkMar(v))}
+  /* estilo: el fondo del paso anterior se queda (la mesa ya elegida) y solo cambia la botella */
+  else if(k==='est'&&v!=='0'){const c=QA.mar&&QSC.mar[QA.mar]?QSC.mar[QA.mar]:QSC.mom[QA.mom],id=qEstBot(v);qzScene(c[0],c[1],id,EST[v]+' · '+qName(id),qMkEst(v))}},70)}
 $('qzBody').addEventListener('pointerover',e=>{const b=e.target.closest('[data-qa]');if(b)qHover(b)});
 $('qzBody').addEventListener('focusin',e=>{const b=e.target.closest('[data-qa]');if(b)qHover(b)});
 $('qzBody').addEventListener('pointerleave',()=>{clearTimeout(qHov);qHov=setTimeout(qDefault,260)});
@@ -935,7 +964,8 @@ function renderQuiz(){
     h=back+'<h2 class="qz-q" style="margin-top:14px">¿Cómo te gusta el vino?</h2><p class="qz-sub">Del más ligero al más intenso.</p><div class="qz-scale">'+[1,2,3,4].map(k=>'<button data-qa="est" data-v="'+k+'"><span class="qz-drop" style="--c:'+DROP[k][0]+';--s:'+DROP[k][1]+'px" aria-hidden="true"></span><span><b>'+EST[k]+'</b><small>'+ex[k]+'</small></span></button>').join('')+'</div><button class="ul qz-skip" data-qa="est" data-v="0">No sé, sorpréndeme</button>';
   }else{
     const r=quizResult();
-    {const c=QA.mar&&QSC.mar[QA.mar]?QSC.mar[QA.mar]:QSC.mom[QA.mom];qzScene(c[0],c[1],r.top[0],'Tu vino: '+qName(r.top[0]))}
+    {const c=QA.mar&&QSC.mar[QA.mar]?QSC.mar[QA.mar]:QSC.mom[QA.mom],t=r.top[0];
+     const mk=QA.est&&QA.est!=='0'&&t===qEstBot(QA.est)?qMkEst(QA.est):(QA.mar&&t===qMarBot(QA.mar)?qMkMar(QA.mar):null);qzScene(c[0],c[1],t,'Tu vino: '+qName(t),mk)}
     h='<span class="cap" style="color:var(--ink3)">Tu selección</span><h2 class="qz-q" style="margin-top:12px">'+r.title+'</h2><div class="qz-res">'+r.top.map(id=>{const c=tcard(id,0);const k=c.lastIndexOf('</span></a>');return c.slice(0,k)+'<span class="why">'+r.why(id)+'</span>'+c.slice(k)}).join('')+'</div>'+
       '<div class="qz-acts"><button class="btn btn-ink" id="qzAll">Agregar los 3 · '+money(r.top.reduce((a,id)=>a+P[id].price,0))+'</button><button class="ul" id="qzApply">'+(r.n===1?'Ver el único que coincide':'Ver los '+r.n+' vinos que coinciden')+'</button><button class="qz-back" data-qrestart>Empezar de nuevo</button></div>';
     setTimeout(()=>{$('qzAll').onclick=()=>{r.top.forEach(id=>add(id,1,true));toast(r.top[0],1);closeQuiz()};$('qzApply').onclick=()=>{applyQuiz(r);closeQuiz()}},0);
